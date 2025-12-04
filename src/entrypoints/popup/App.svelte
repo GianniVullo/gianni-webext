@@ -1,12 +1,5 @@
 <script>
-    import {
-        object,
-        pipe,
-        url as urlValidator,
-        string,
-        safeParse,
-        minLength,
-    } from "valibot";
+    import { object, pipe, string, safeParse, minLength } from "valibot";
     import { storage } from "#imports";
 
     let url = $state("");
@@ -14,9 +7,7 @@
     let error = $state("");
 
     let browsing = $state(false);
-    let blockedSites = $state(
-        JSON.parse(localStorage.getItem("local:blockedSites") || "[]")
-    );
+    let blockedSites = $state([]);
     let activeIndex = $state(null);
     let verifyPassword = $state("");
     let verifyError = $state("");
@@ -124,54 +115,66 @@
     {#if browsing}
         <h2>Blocked Sites</h2>
 
-        {#if blockedSites.length === 0}
-            <p class="empty">No blocked sites yet.</p>
-        {:else}
-            <ul>
-                {#each blockedSites as site, index}
-                    <li>
-                        <button
-                            class="site-btn"
-                            onclick={() => selectItem(index)}
-                        >
-                            {site.url}
-                        </button>
+        {#await new Promise(async (resolve) => {
+            try {
+                let sites = JSON.parse(await storage.getItem("local:blockedSites"));
+                blockedSites = sites;
+                console.log("The blocked sites", blockedSites);
 
-                        {#if activeIndex === index}
-                            <div class="actions">
-                                <input
-                                    type="text"
-                                    bind:value={editingUrl}
-                                    placeholder="New URL"
-                                />
-                                <input
-                                    type="password"
-                                    bind:value={verifyPassword}
-                                    placeholder="Enter password"
-                                />
-                                {#if verifyError}
-                                    <p class="error">{verifyError}</p>
-                                {/if}
-                                <div class="btns">
-                                    <button
-                                        class="update"
-                                        onclick={async () =>
-                                            await handleUpdate(index)}
-                                        >Update</button
-                                    >
-                                    <button
-                                        class="delete"
-                                        onclick={async () =>
-                                            await handleDelete(index)}
-                                        >Delete</button
-                                    >
+                resolve(sites);
+            } catch (err) {
+                reject(err);
+            }
+        }) then sites}
+            {#if blockedSites.length === 0}
+                <p class="empty">No blocked sites yet.</p>
+            {:else}
+                <ul>
+                    {#each blockedSites as site, index}
+                        <li>
+                            <button
+                                class="site-btn"
+                                onclick={() => selectItem(index)}
+                            >
+                                {site.url}
+                            </button>
+
+                            {#if activeIndex === index}
+                                <div class="actions">
+                                    <input
+                                        type="text"
+                                        bind:value={editingUrl}
+                                        placeholder="New URL"
+                                    />
+                                    <input
+                                        type="password"
+                                        bind:value={verifyPassword}
+                                        placeholder="Enter password"
+                                    />
+                                    {#if verifyError}
+                                        <p class="error">{verifyError}</p>
+                                    {/if}
+                                    <div class="btns">
+                                        <button
+                                            class="update"
+                                            onclick={async () =>
+                                                await handleUpdate(index)}
+                                            >Update</button
+                                        >
+                                        <button
+                                            class="delete"
+                                            onclick={async () =>
+                                                await handleDelete(index)}
+                                            >Delete</button
+                                        >
+                                    </div>
                                 </div>
-                            </div>
-                        {/if}
-                    </li>
-                {/each}
-            </ul>
-        {/if}
+                            {/if}
+                        </li>
+                    {/each}
+                </ul>
+            {/if}
+        {/await}
     {:else}
         <h2>Block Website</h2>
 
